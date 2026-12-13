@@ -170,6 +170,31 @@
   box-shadow: none;
 }
 
+.home-topbar .home-nav-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  color: #2f2f2b;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.home-topbar .home-nav-icon:hover {
+  color: var(--home-ink);
+  background: #1414140a;
+}
+
+.home-topbar .home-nav-icon svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.8;
+}
+
 .home-gallery .home-search {
   position: relative;
   gap: 6px;
@@ -694,27 +719,190 @@
   background: #303030;
 }
 
+.home-queue,
 .home-volume {
   position: relative;
 }
-.home-volume-panel {
-  bottom: calc(100% + 20px);
-  right: -40px;
+
+.home-queue-panel {
+  bottom: calc(100% + 16px);
+  right: -46px;
+  width: min(300px, calc(100vw - 32px));
+  padding: 12px;
+}
+
+.home-queue-header {
   display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 10px;
+  border-bottom: 1px solid #e7e5de;
+}
+
+.home-queue-header b {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.home-queue-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #1414140a;
+  color: #4a4a45;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.home-queue-mode:hover {
+  background: #14141414;
+  color: var(--home-ink);
+}
+
+.home-queue-mode svg {
+  width: 13px;
+  height: 13px;
+}
+
+.home-queue-list {
+  max-height: 240px;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.home-queue-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 8px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13.5px;
+}
+
+.home-queue-item:hover {
+  background: #14141409;
+}
+
+.home-queue-item b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 560;
+}
+
+.home-queue-item span {
+  flex: none;
+  max-width: 38%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--home-muted);
+  font-size: 12px;
+}
+
+.home-queue-item.is-active b {
+  color: var(--home-blue);
+  font-weight: 650;
+}
+
+.home-queue-empty {
+  padding: 18px 0 6px;
+  color: var(--home-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.home-volume-panel {
+  bottom: calc(100% + 16px);
+  left: 50%;
+  right: auto;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+  width: 52px;
+  padding: 16px 8px 12px;
+  border-radius: 14px;
+  transform: translateX(-50%);
 }
-.home-volume-panel span {
-  width: 38px;
-  text-align: right;
+
+.home-volume-panel::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-right: 1px solid #e2e0d9;
+  border-bottom: 1px solid #e2e0d9;
+  transform: translate(-50%, -5px) rotate(45deg);
 }
-.home-volume-panel input[type='range'] {
-  width: 115px;
-  height: 18px;
+
+.home-volume-track {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 120px;
+}
+
+.home-volume-rail {
+  position: relative;
+  width: 5px;
+  height: 100%;
+  border-radius: 99px;
+  background: #14141418;
+  pointer-events: none;
+}
+
+.home-volume-fill {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--vol, 70%);
+  border-radius: 99px;
+  background: var(--home-blue);
+}
+
+.home-volume-thumb {
+  position: absolute;
+  bottom: var(--vol, 70%);
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2.5px solid var(--home-blue);
+  box-shadow: 0 2px 6px #14141428;
+  transform: translate(-50%, 50%);
+}
+
+.home-volume-track input[type='range'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
-  accent-color: var(--home-blue);
+  writing-mode: vertical-lr;
+  direction: rtl;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.home-volume-panel > span {
+  font-size: 12px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  color: #4a4a45;
 }
 .home-seek {
   position: absolute;

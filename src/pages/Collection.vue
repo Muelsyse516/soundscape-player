@@ -7,6 +7,7 @@ import {
   ListMinus,
   ListPlus,
   Maximize2,
+  PanelsTopLeft,
   Pencil,
   Play,
   Plus,
@@ -18,6 +19,7 @@ import CollectionShelf from '../components/CollectionShelf.vue'
 import CollectionTrackList from '../components/CollectionTrackList.vue'
 import Modal from '../components/Modal.vue'
 import PlaylistForm from '../components/PlaylistForm.vue'
+import { queueLocation } from '../browseOrigin'
 import { songs } from '../data/songs'
 import { useMusic, usePlayer } from '../stores/music'
 import '../collection-gallery.css'
@@ -169,8 +171,16 @@ function deleteList() {
       </form>
       <nav class="home-topbar-actions" aria-label="主导航">
         <RouterLink class="home-nav-link" to="/artists">歌手</RouterLink>
-        <RouterLink class="home-nav-link" to="/local">本地</RouterLink>
         <RouterLink class="home-nav-link" to="/my">歌单</RouterLink>
+        <RouterLink class="home-nav-link" to="/local">本地</RouterLink>
+        <RouterLink
+          class="home-nav-icon"
+          :to="queueLocation('/my')"
+          aria-label="拼图"
+          title="拼图"
+        >
+          <PanelsTopLeft aria-hidden="true" />
+        </RouterLink>
       </nav>
     </header>
 
