@@ -44,13 +44,19 @@ const trackMatches = (song, value) =>
 const catalog = computed(() => new Map(songs.map((song) => [song.id, song])))
 const resolveTracks = (ids) => ids.map((id) => catalog.value.get(id)).filter(Boolean)
 const collections = computed(() => [
-  { id: 'favorites', name: '我喜欢的曲目', tracks: resolveTracks(music.favorites) },
+  { id: 'favorites', name: '我喜欢的音乐', tracks: resolveTracks(music.favorites) },
   ...music.lists.map((list) => ({ ...list, tracks: resolveTracks(list.songIds) })),
 ])
 const active = computed(
   () => collections.value.find((item) => item.id === activeId.value) ?? collections.value[0],
 )
 const list = computed(() => music.lists.find((item) => item.id === active.value.id))
+const playingCollection = computed(
+  () =>
+    player.playing &&
+    active.value.tracks.length === player.queue.length &&
+    active.value.tracks.every((track, index) => track.id === player.queue[index]),
+)
 const visibleTracks = computed(() =>
   query.value
     ? active.value.tracks.filter((song) => trackMatches(song, query.value))
@@ -143,8 +149,7 @@ function deleteList() {
   <div class="collection-gallery">
     <header class="home-topbar collection-topbar">
       <RouterLink class="home-logo" to="/library" aria-label="Soundscape 首页">
-        <Disc3 aria-hidden="true" />
-        SOUNDSCAPE
+        <img src="../assets/soundscape-logo.png" width="600" height="160" alt="" />
       </RouterLink>
       <form class="home-search" role="search" @submit.prevent>
         <Search aria-hidden="true" />
@@ -153,7 +158,7 @@ function deleteList() {
           v-model="search"
           type="search"
           placeholder="搜索当前曲目"
-          aria-label="搜索当前收藏夹的曲目"
+          aria-label="搜索当前歌单的曲目"
           aria-keyshortcuts="/"
           autocomplete="off"
           @keydown.esc.prevent="clearSearch"
@@ -162,14 +167,11 @@ function deleteList() {
           <X aria-hidden="true" />
         </button>
       </form>
-      <button
-        type="button"
-        class="collection-pill collection-primary collection-create"
-        @click="panel = 'create'"
-      >
-        <Plus aria-hidden="true" />
-        新建歌单
-      </button>
+      <nav class="home-topbar-actions" aria-label="主导航">
+        <RouterLink class="home-nav-link" to="/artists">歌手</RouterLink>
+        <RouterLink class="home-nav-link" to="/local">本地</RouterLink>
+        <RouterLink class="home-nav-link" to="/my">歌单</RouterLink>
+      </nav>
     </header>
 
     <div class="collection-content">
@@ -177,33 +179,32 @@ function deleteList() {
         <CollectionShelf
           :collections="collections"
           :active-id="active.id"
+          :playing="playingCollection"
           @select="activeId = $event"
         />
         <header class="collection-focus">
           <div aria-live="polite" aria-atomic="true">
-            <p class="collection-eyebrow" lang="en">{{ list ? 'PLAYLIST' : 'LIKED TRACKS' }}</p>
             <h1 id="collection-title">{{ active.name }}</h1>
-            <p class="collection-count">{{ active.tracks.length }} 首曲目</p>
+            <p v-if="list?.description">{{ list.description }}</p>
           </div>
-          <p v-if="list?.description" class="collection-description">{{ list.description }}</p>
           <div class="collection-tools">
             <button
               type="button"
-              class="collection-pill collection-primary"
+              class="collection-button collection-primary"
               :disabled="!active.tracks.length"
               @click="play(active.tracks[0].id)"
             >
               <Play aria-hidden="true" />
               播放全部
             </button>
-            <button v-if="list" type="button" class="collection-pill" @click="panel = 'tracks'">
+            <button type="button" class="collection-button" @click="panel = 'create'">
               <Plus aria-hidden="true" />
+              新建歌单
+            </button>
+            <button v-if="list" type="button" class="collection-button" @click="panel = 'tracks'">
+              <ListPlus aria-hidden="true" />
               添加曲目
             </button>
-            <RouterLink class="collection-pill" :to="'/playlist/' + active.id">
-              歌单详情
-              <ArrowUpRight aria-hidden="true" />
-            </RouterLink>
             <button
               v-if="list"
               type="button"
@@ -228,21 +229,16 @@ function deleteList() {
         </header>
       </section>
 
-      <section class="collection-track-panel" aria-labelledby="collection-tracks-title">
-        <header class="collection-track-header">
-          <h2 id="collection-tracks-title">曲目</h2>
-          <p v-if="query" role="status">
-            {{ visibleTracks.length }} / {{ active.tracks.length }} 首
-          </p>
-        </header>
+      <section class="collection-track-panel" aria-label="曲目">
         <CollectionTrackList
           v-if="visibleTracks.length"
+          :key="active.id"
           :tracks="visibleTracks"
           :current-id="player.id"
           :playing="player.playing"
           @play="play"
         >
-          <template #actions="{ track }">
+          <template #heart="{ track }">
             <button
               type="button"
               class="collection-icon collection-heart"
@@ -253,6 +249,8 @@ function deleteList() {
             >
               <Heart aria-hidden="true" />
             </button>
+          </template>
+          <template #actions="{ track }">
             <button
               type="button"
               class="collection-icon"
@@ -286,7 +284,7 @@ function deleteList() {
         <div v-else-if="query && active.tracks.length" class="collection-empty">
           <Search aria-hidden="true" />
           <h3>没有匹配的曲目</h3>
-          <button type="button" class="collection-pill" @click="clearSearch">清除搜索</button>
+          <button type="button" class="collection-button" @click="clearSearch">清除搜索</button>
         </div>
         <div v-else class="collection-empty">
           <Disc3 v-if="list" aria-hidden="true" />
@@ -298,13 +296,13 @@ function deleteList() {
           <button
             v-if="list"
             type="button"
-            class="collection-pill collection-primary"
+            class="collection-button collection-primary"
             @click="panel = 'tracks'"
           >
             <Plus aria-hidden="true" />
             添加曲目
           </button>
-          <RouterLink v-else class="collection-pill collection-primary" to="/library">
+          <RouterLink v-else class="collection-button collection-primary" to="/library">
             去主页挑歌
             <ArrowUpRight aria-hidden="true" />
           </RouterLink>
@@ -328,8 +326,8 @@ function deleteList() {
     >
       <p>确认删除「{{ list.name }}」？</p>
       <div class="collection-tools">
-        <button type="button" class="collection-pill" autofocus @click="closePanel">取消</button>
-        <button type="button" class="collection-pill collection-primary" @click="deleteList">
+        <button type="button" class="collection-button" autofocus @click="closePanel">取消</button>
+        <button type="button" class="collection-button collection-primary" @click="deleteList">
           确认删除
         </button>
       </div>
@@ -371,7 +369,7 @@ function deleteList() {
         {{ pickerSearch ? '没有匹配的曲目' : '曲库暂时没有曲目' }}
       </p>
       <p class="collection-picker-status" role="status">{{ pickerFeedback }}</p>
-      <button type="button" class="collection-pill collection-primary" @click="closePanel">
+      <button type="button" class="collection-button collection-primary" @click="closePanel">
         完成
       </button>
     </Modal>
@@ -397,7 +395,7 @@ function deleteList() {
           </button>
         </li>
       </ul>
-      <button type="button" class="collection-pill collection-primary" @click="panel = 'create'">
+      <button type="button" class="collection-button collection-primary" @click="panel = 'create'">
         <Plus aria-hidden="true" />
         新建歌单并添加
       </button>

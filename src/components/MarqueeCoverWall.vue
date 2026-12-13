@@ -1,22 +1,34 @@
 <script setup>
-import { shallowRef, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { Play } from 'lucide-vue-next'
 
 const props = defineProps({
   tracks: { type: Array, required: true },
   matches: { type: Array, required: true },
   searching: Boolean,
+  heading: { type: String, default: '搜索结果' },
+  currentId: { type: String, default: '' },
+  playing: Boolean,
   shuffleKey: { type: Number, default: 0 },
   notice: { type: String, default: '' },
 })
-const emit = defineEmits(['play'])
+const emit = defineEmits(['play', 'reset'])
 
 const rowPacing = [
-  { secondsPerCover: 10.2, start: 0.72 },
-  { secondsPerCover: 11.8, start: 0.16 },
-  { secondsPerCover: 10.9, start: 0.44 },
+  { secondsPerCover: 11.2, start: 0.08 },
+  { secondsPerCover: 11.2, start: 0.41 },
+  { secondsPerCover: 11.2, start: 0.75 },
 ]
 const rows = shallowRef([])
+// Keep the shuffled slots stable when several tracks share an album cover.
+const visibleRows = computed(() => {
+  const current = props.tracks.find((song) => song.id === props.currentId)
+  if (!current) return rows.value
+  return rows.value.map((row) => ({
+    ...row,
+    cycle: row.cycle.map((song) => (song.cover === current.cover ? current : song)),
+  }))
+})
 
 function arrangeRows(tracks) {
   const artwork = new Map()
@@ -48,7 +60,7 @@ function arrangeRows(tracks) {
       cycle: Array.from({ length }, (_, i) => pattern[i % pattern.length]),
       style: {
         '--period': `${length * secondsPerCover}s`,
-        '--row-phase': -(start + Math.random() * 0.16),
+        '--row-phase': -start,
       },
     }
   })
@@ -80,16 +92,18 @@ function restoreMarquee(event) {
 <template>
   <div class="home-stage">
     <Transition name="home-surface" mode="out-in">
-      <section v-if="searching" class="home-results" aria-label="搜索结果">
+      <section v-if="searching" class="home-results" :aria-label="heading">
         <div class="home-results-heading">
-          <h1>搜索结果</h1>
+          <h1>{{ heading }}</h1>
           <p role="status">{{ matches.length }} 首匹配曲目</p>
+          <button type="button" @click="emit('reset')">重置全部</button>
         </div>
         <div v-if="matches.length" class="home-results-grid">
           <button
             v-for="song in matches"
             :key="song.id"
             class="home-result"
+            :aria-current="song.id === currentId ? 'true' : undefined"
             type="button"
             @click="emit('play', song)"
           >
@@ -100,9 +114,14 @@ function restoreMarquee(event) {
         </div>
         <p v-else class="home-empty">没有找到匹配的曲目，试试其他歌名或歌手。</p>
       </section>
-      <div v-else-if="tracks.length" :key="'wall-' + shuffleKey" class="home-wall" :inert="searching">
+      <div
+        v-else-if="tracks.length"
+        :key="'wall-' + shuffleKey"
+        class="home-wall"
+        :inert="searching"
+      >
         <div
-          v-for="(row, index) in rows"
+          v-for="(row, index) in visibleRows"
           :key="index"
           class="home-marquee-row"
           :style="row.style"
@@ -122,6 +141,7 @@ function restoreMarquee(event) {
                 v-for="(song, slot) in row.cycle"
                 :key="slot"
                 class="home-cover"
+                :aria-current="song.id === currentId ? 'true' : undefined"
                 :class="{ 'home-cover-repeat': slot >= row.originals }"
                 type="button"
                 :tabindex="copy === 2 || slot >= row.originals ? -1 : undefined"
@@ -136,6 +156,16 @@ function restoreMarquee(event) {
                   decoding="async"
                   draggable="false"
                 />
+                <span
+                  v-if="song.id === currentId"
+                  class="home-equalizer"
+                  :class="{ playing }"
+                  aria-hidden="true"
+                >
+                  <i />
+                  <i />
+                  <i />
+                </span>
                 <span class="home-cover-label">{{ song.artist }} — {{ song.title }}</span>
                 <span class="home-cover-play" aria-hidden="true"><Play /></span>
               </button>

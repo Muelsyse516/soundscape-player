@@ -1,15 +1,32 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
-import { Bookmark, Search, X } from 'lucide-vue-next'
-import { useMusic } from '../stores/music'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { Search, SlidersHorizontal, X } from 'lucide-vue-next'
 
-const emit = defineEmits(['reset'])
+defineProps({ genres: { type: Array, required: true } })
+const emit = defineEmits(['reset', 'resetFilters'])
+const genre = defineModel('genre', { type: String, required: true })
+const order = defineModel('order', { type: String, required: true })
+const active = computed(() => Boolean(genre.value || order.value))
+const filters = ref(null)
+const trigger = ref(null)
+const open = ref(false)
+
+function dismiss(event) {
+  if (open.value && !filters.value.contains(event.target)) open.value = false
+}
+
+function closeFilters() {
+  if (!open.value) return
+  open.value = false
+  trigger.value.focus()
+}
+
+function resetFilters() {
+  emit('resetFilters')
+  trigger.value.focus()
+}
 const search = defineModel({ type: String, required: true })
-const music = useMusic()
 const field = ref(null)
-const formatter = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
-const clock = ref(formatter.format(new Date()))
-let timer
 
 function focusSearch(event) {
   if (
@@ -38,11 +55,13 @@ function resetGallery() {
 }
 
 onMounted(() => {
-  timer = window.setInterval(() => (clock.value = formatter.format(new Date())), 1000)
+  document.addEventListener('pointerdown', dismiss)
+  document.addEventListener('focusin', dismiss)
   window.addEventListener('keydown', focusSearch)
 })
 onUnmounted(() => {
-  window.clearInterval(timer)
+  document.removeEventListener('pointerdown', dismiss)
+  document.removeEventListener('focusin', dismiss)
   window.removeEventListener('keydown', focusSearch)
 })
 </script>
@@ -50,8 +69,7 @@ onUnmounted(() => {
 <template>
   <header class="home-topbar">
     <button type="button" class="home-logo" aria-label="Soundscape 首页" @click="resetGallery">
-      <span aria-hidden="true"></span>
-      SOUNDSCAPE
+      <img src="../assets/soundscape-logo.png" width="600" height="160" alt="" />
     </button>
     <form class="home-search" role="search" @submit.prevent>
       <Search aria-hidden="true" />
@@ -61,23 +79,61 @@ onUnmounted(() => {
         type="search"
         aria-label="搜索曲库"
         aria-keyshortcuts="/"
-        placeholder="Search tracks, artists, or moods…"
+        placeholder="搜索曲目、歌手或风格…"
         autocomplete="off"
         @keydown.esc.prevent="clearSearch"
       />
       <button v-if="search" type="button" aria-label="清除搜索" @click="clearSearch">
         <X aria-hidden="true" />
       </button>
-    </form>
-    <div class="home-topbar-actions">
-      <RouterLink class="home-collections" to="/my">
-        <Bookmark aria-hidden="true" />
-        <span>收藏 · {{ music.favorites.length }}</span>
-      </RouterLink>
-      <div class="home-clock">
-        <span aria-hidden="true"></span>
-        <time :datetime="clock">{{ clock }}</time>
+      <div ref="filters" class="home-filters" @keydown.esc.prevent="closeFilters">
+        <button
+          ref="trigger"
+          type="button"
+          class="home-filter-trigger"
+          :class="{ active }"
+          aria-label="筛选与排序"
+          title="筛选与排序"
+          :aria-expanded="open"
+          @click="open = !open"
+        >
+          <SlidersHorizontal aria-hidden="true" />
+        </button>
+        <div v-if="open" class="home-popover home-filter-panel">
+          <div class="home-filter-heading">
+            <b>风格</b>
+            <button v-if="active" type="button" @click="resetFilters">重置</button>
+          </div>
+          <div class="home-options" role="group" aria-label="风格">
+            <button
+              v-for="name in ['', ...genres]"
+              :key="name"
+              type="button"
+              :aria-pressed="genre === name"
+              @click="genre = name"
+            >
+              {{ name || '全部' }}
+            </button>
+          </div>
+          <b>排序方式</b>
+          <div class="home-options" role="group" aria-label="排序方式">
+            <button
+              v-for="(label, key) in { '': '默认', title: '曲名', duration: '时长' }"
+              :key="key"
+              type="button"
+              :aria-pressed="order === key"
+              @click="order = key"
+            >
+              {{ label }}
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
+    </form>
+    <nav class="home-topbar-actions" aria-label="主导航">
+      <RouterLink class="home-nav-link" to="/artists">歌手</RouterLink>
+      <RouterLink class="home-nav-link" to="/local">本地</RouterLink>
+      <RouterLink class="home-nav-link" to="/my">歌单</RouterLink>
+    </nav>
   </header>
 </template>

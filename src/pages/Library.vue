@@ -31,7 +31,8 @@ const tracks = computed(() => {
 })
 const searchTerms = computed(() => search.value.trim().toLowerCase().split(/\s+/).filter(Boolean))
 const matches = computed(() =>
-  catalog.value.filter((song) => {
+  tracks.value.filter((song) => {
+    if (!searchTerms.value.length) return true
     const text = [song.title, song.artist, song.english, song.album, song.genre]
       .filter(Boolean)
       .join(' ')
@@ -41,10 +42,21 @@ const matches = computed(() =>
 )
 const playerRoute = { path: '/player', query: { from: '/library' } }
 
+function resetFilters() {
+  genre.value = ''
+  order.value = ''
+}
+
+function resetGallery() {
+  resetFilters()
+  search.value = ''
+  wallRevision.value++
+}
+
 function openTrack(song) {
   player.select(
     song.id,
-    (searchTerms.value.length ? matches.value : catalog.value).map((track) => track.id),
+    matches.value.map((track) => track.id),
   )
   router.push(playerRoute)
 }
@@ -92,13 +104,24 @@ function openTrack(song) {
     <ImportTrack v-if="importing" @close="importing = false" @imported="search = ''" />
   </template>
   <section v-else class="home-gallery" aria-label="Soundscape 曲库">
-    <HomeTopBar v-model="search" @reset="wallRevision++" />
+    <HomeTopBar
+      v-model="search"
+      v-model:genre="genre"
+      v-model:order="order"
+      :genres="genres"
+      @reset="resetGallery"
+      @reset-filters="resetFilters"
+    />
     <MarqueeCoverWall
       :tracks="catalog"
       :matches="matches"
-      :searching="searchTerms.length > 0"
+      :searching="searchTerms.length > 0 || !!genre || !!order"
+      :current-id="player.id"
+      :playing="player.playing"
+      :heading="searchTerms.length ? '搜索结果' : genre || '全部曲目'"
       :shuffle-key="wallRevision"
       :notice="catalogNotice"
+      @reset="resetGallery"
       @play="openTrack"
     />
     <HomeFloatingDock :player-route="playerRoute" />

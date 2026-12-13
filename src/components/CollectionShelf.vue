@@ -2,11 +2,11 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { ChevronLeft, ChevronRight, Disc3, Heart } from 'lucide-vue-next'
 import { vHorizontalSwipe } from '../horizontalSwipe'
-import PlaylistArtwork from './PlaylistArtwork.vue'
 
 const props = defineProps({
   collections: { type: Array, required: true },
   activeId: { type: String, required: true },
+  playing: Boolean,
 })
 const emit = defineEmits(['select'])
 const shelf = useTemplateRef('shelf')
@@ -19,6 +19,7 @@ const wraps = computed(() => count.value > 2)
 const canStep = (direction) =>
   wraps.value || (activeIndex.value + direction >= 0 && activeIndex.value + direction < count.value)
 const indexAt = (slot) => ((slot % count.value) + count.value) % count.value
+const firstCover = (item) => item.tracks.find((song) => song.cover)?.cover || ''
 
 // Absolute slot keys let covers keep moving in the same direction across the ends of the shelf.
 const entries = computed(() => {
@@ -31,8 +32,9 @@ const entries = computed(() => {
     }))
   }
 
-  const first = -Math.min(2, Math.floor((count.value - 1) / 2))
-  const last = Math.min(2, Math.floor(count.value / 2))
+  const side = count.value >= 5 ? 2 : 1
+  const first = -side
+  const last = side
   return Array.from({ length: last - first + 5 }, (_, index) => {
     const offset = first - 2 + index
     const slot = position.value + offset
@@ -96,7 +98,8 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
       ref="shelf"
       v-horizontal-swipe="swipe"
       class="collection-shelf-window"
-      aria-label="收藏夹封面"
+      :class="{ 'can-drag': count > 1 }"
+      aria-label="歌单唱片"
       role="list"
     >
       <li
@@ -118,8 +121,20 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
           :title="item.name"
           @click="select(offset)"
         >
+          <span class="collection-vinyl" aria-hidden="true">
+            <span
+              class="collection-disc"
+              :class="{ 'is-spinning': playing && offset === 0 }"
+            ></span>
+          </span>
           <span class="collection-folder-cover" aria-hidden="true">
-            <PlaylistArtwork v-if="item.tracks.some((song) => song.cover)" :tracks="item.tracks" />
+            <img
+              v-if="firstCover(item)"
+              class="collection-single-cover"
+              :src="firstCover(item)"
+              alt=""
+              draggable="false"
+            />
             <span v-else class="collection-folder-placeholder">
               <Heart v-if="item.id === 'favorites'" />
               <Disc3 v-else />
@@ -128,25 +143,25 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
         </button>
       </li>
     </ul>
-    <nav v-if="count > 1" class="collection-shelf-controls" aria-label="切换收藏夹">
-      <button
-        type="button"
-        class="collection-icon"
-        aria-label="上一个收藏夹"
-        :disabled="!canStep(-1)"
-        @click="step(-1)"
-      >
-        <ChevronLeft aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        class="collection-icon"
-        aria-label="下一个收藏夹"
-        :disabled="!canStep(1)"
-        @click="step(1)"
-      >
-        <ChevronRight aria-hidden="true" />
-      </button>
-    </nav>
+    <button
+      v-if="count > 1"
+      type="button"
+      class="collection-shelf-hint is-prev"
+      aria-label="上一个歌单"
+      :disabled="!canStep(-1)"
+      @click="step(-1)"
+    >
+      <ChevronLeft aria-hidden="true" />
+    </button>
+    <button
+      v-if="count > 1"
+      type="button"
+      class="collection-shelf-hint is-next"
+      aria-label="下一个歌单"
+      :disabled="!canStep(1)"
+      @click="step(1)"
+    >
+      <ChevronRight aria-hidden="true" />
+    </button>
   </div>
 </template>
